@@ -1,0 +1,3 @@
+# Keep Unix line endings so the Makefile and scripts work on Windows, macOS and Linux alike.
+* text=auto eol=lf
+*.gz binary

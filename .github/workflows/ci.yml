@@ -1,0 +1,40 @@
+# Runs `make setup migrate seed test` on Linux, macOS and Windows with PostgreSQL 16 (no Docker).
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      DATABASE_URL: postgresql://schoolsync:schoolsync@localhost:5432/schoolsync
+      TEST_DATABASE_URL: postgresql://schoolsync:schoolsync@localhost:5432/schoolsync_test
+      BASE_URL: http://localhost:8000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL 16 (macOS runners don't include it)
+        if: runner.os == 'macOS'
+        run: |
+          brew install postgresql@16
+          echo "$(brew --prefix postgresql@16)/bin" >> "$GITHUB_PATH"
+      - uses: ikalnytskyi/action-setup-postgres@v6
+        with:
+          username: schoolsync
+          password: schoolsync
+          database: schoolsync
+      - name: Create the test database
+        run: PGPASSWORD=schoolsync psql -h localhost -U schoolsync -d schoolsync -c "CREATE DATABASE schoolsync_test"
+      - run: make setup
+      - run: make migrate
+      - run: make seed
+      - run: make test
+      - run: make seed-term2
+      - run: make test-public
