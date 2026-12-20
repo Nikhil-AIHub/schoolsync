@@ -20,12 +20,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install PostgreSQL 16 (macOS runners don't include it)
+        if: runner.os == 'macOS'
+        run: |
+          brew install postgresql@16
+          echo "$(brew --prefix postgresql@16)/bin" >> "$GITHUB_PATH"
       - uses: ikalnytskyi/action-setup-postgres@v6
         with:
           username: schoolsync
           password: schoolsync
           database: schoolsync
-          postgres-version: "16"
       - name: Create the test database
         run: PGPASSWORD=schoolsync psql -h localhost -U schoolsync -d schoolsync -c "CREATE DATABASE schoolsync_test"
       - run: make setup
